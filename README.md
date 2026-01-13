@@ -1,21 +1,19 @@
 # Production Node.js Application
 
-A production-ready Node.js application built with TypeScript, Express.js, MongoDB, and Docker. This application follows senior-level best practices including proper error handling, security, logging, testing, and containerization.
+A production-ready Node.js application built with TypeScript, Express.js, PostgreSQL, and Docker. This application follows functional programming patterns with proper error handling, security, logging, and containerization.
 
 ## Features
 
 - ✅ **TypeScript** - Type-safe codebase with strict type checking
 - ✅ **Express.js** - Fast, unopinionated web framework
-- ✅ **MongoDB** - NoSQL database with Mongoose ODM
-- ✅ **JWT Authentication** - Secure token-based authentication
+- ✅ **PostgreSQL** - Relational database with connection pooling
+- ✅ **Functional Programming** - No classes, pure functions
 - ✅ **Security** - Helmet, CORS, rate limiting, input validation
 - ✅ **Logging** - Winston with daily rotating file logs
 - ✅ **Error Handling** - Centralized error handling middleware
 - ✅ **Docker** - Multi-stage Docker builds for production
 - ✅ **Health Checks** - Kubernetes-ready health endpoints
 - ✅ **Graceful Shutdown** - Proper cleanup on termination
-- ✅ **Testing** - Jest configuration for unit/integration tests
-- ✅ **Code Quality** - ESLint and Prettier configuration
 
 ## Project Structure
 
@@ -23,102 +21,115 @@ A production-ready Node.js application built with TypeScript, Express.js, MongoD
 .
 ├── src/
 │   ├── config/          # Configuration files (database, env)
-│   ├── controllers/     # Request handlers
+│   ├── controllers/     # Request handlers (functional)
 │   ├── middleware/      # Custom middleware (auth, error, validation)
-│   ├── models/          # Database models
+│   ├── models/          # TypeScript interfaces/types
 │   ├── routes/          # API routes
-│   ├── services/        # Business logic
+│   ├── services/        # Business logic (functional)
 │   ├── utils/           # Utility functions (logger)
 │   ├── app.ts           # Express app configuration
-│   └── server.ts        # Server entry point
-├── dist/                # Compiled JavaScript (generated)
-├── logs/                # Application logs (generated)
+│   └── server.ts         # Server entry point
+├── docker/
+│   └── postgres/
+│       └── init.sql     # Database initialization script
 ├── Dockerfile           # Production Docker image
 ├── Dockerfile.dev       # Development Docker image
 ├── docker-compose.yml   # Production Docker Compose
 ├── docker-compose.dev.yml # Development Docker Compose
-├── package.json
-├── tsconfig.json
-└── README.md
+└── package.json
 ```
 
 ## Prerequisites
 
-- Node.js >= 18.0.0
-- npm >= 9.0.0
-- Docker and Docker Compose (for containerized deployment)
-- MongoDB (if running locally without Docker)
+- Docker and Docker Compose (recommended)
+- OR Node.js >= 18.0.0 and PostgreSQL (for local development)
 
-## Installation
+## Quick Start with Docker
 
-### Local Development
-
-1. Clone the repository:
+### Step 1: Clone/Navigate to the project
 ```bash
-git clone <repository-url>
-cd production-nodejs-app
+cd "system Arc"
 ```
 
-2. Install dependencies:
+### Step 2: Build and start containers
 ```bash
-npm install
+docker-compose up --build
 ```
 
-3. Create a `.env` file (copy from `.env.example`):
+This will:
+- Build the Node.js application
+- Start PostgreSQL database
+- Initialize the database schema
+- Start the application on port 3000
+
+### Step 3: Verify the application is running
 ```bash
-cp .env.example .env
+# Check health endpoint
+curl http://localhost:3000/health
+
+# Or open in browser
+open http://localhost:3000/health
 ```
 
-4. Update `.env` with your configuration:
-```env
-NODE_ENV=development
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/production-app
-JWT_SECRET=your-secret-key
-JWT_REFRESH_SECRET=your-refresh-secret-key
-```
+### Step 4: Test the Users API
 
-5. Start MongoDB (if not using Docker):
+**List all users:**
 ```bash
-# Using MongoDB locally
-mongod
+curl http://localhost:3000/api/v1/users
 ```
 
-6. Build and run:
+**Create a new user:**
 ```bash
-npm run build
-npm start
+curl -X POST http://localhost:3000/api/v1/users \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "fullName": "John Doe"
+  }'
 ```
 
-Or run in development mode with hot reload:
+**Get user by ID:**
 ```bash
-npm run dev
+curl http://localhost:3000/api/v1/users/1
 ```
 
-### Docker Development
+## Development Mode
 
-1. Start the development environment:
+For development with hot reload:
+
 ```bash
 docker-compose -f docker-compose.dev.yml up --build
 ```
 
-2. The application will be available at `http://localhost:3000`
+## Local Development (Without Docker)
 
-### Docker Production
-
-1. Build and start production containers:
+### Step 1: Install dependencies
 ```bash
-docker-compose up --build -d
+npm install
 ```
 
-2. View logs:
-```bash
-docker-compose logs -f app
+### Step 2: Set up PostgreSQL
+Make sure PostgreSQL is running locally and create a database:
+```sql
+CREATE DATABASE app_db;
+CREATE USER app_user WITH PASSWORD 'app_password';
+GRANT ALL PRIVILEGES ON DATABASE app_db TO app_user;
 ```
 
-3. Stop containers:
+### Step 3: Create .env file
+Copy `env.example` to `.env` and update with your database credentials:
 ```bash
-docker-compose down
+cp env.example .env
+```
+
+### Step 4: Run the application
+```bash
+# Development mode with hot reload
+npm run dev
+
+# Or build and run production mode
+npm run build
+npm start
 ```
 
 ## API Endpoints
@@ -128,60 +139,56 @@ docker-compose down
 - `GET /ready` - Readiness probe (checks database connection)
 - `GET /live` - Liveness probe
 
-### Authentication
-- `POST /api/v1/auth/register` - Register a new user
-- `POST /api/v1/auth/login` - Login user
-- `POST /api/v1/auth/refresh-token` - Refresh access token
-- `GET /api/v1/auth/profile` - Get current user profile (requires authentication)
-
-### Example Requests
-
-#### Register User
-```bash
-curl -X POST http://localhost:3000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
+### Users API
+- `GET /api/v1/users` - List all users
+- `POST /api/v1/users` - Create a new user
+  ```json
+  {
     "email": "user@example.com",
-    "password": "SecurePass123",
-    "firstName": "John",
-    "lastName": "Doe"
-  }'
-```
-
-#### Login
-```bash
-curl -X POST http://localhost:3000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "SecurePass123"
-  }'
-```
-
-#### Get Profile (Authenticated)
-```bash
-curl -X GET http://localhost:3000/api/v1/auth/profile \
-  -H "Authorization: Bearer <access_token>"
-```
+    "fullName": "John Doe"
+  }
+  ```
+- `GET /api/v1/users/:id` - Get user by ID
 
 ## Environment Variables
+
+The application uses the following environment variables (set in docker-compose.yml or .env):
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `NODE_ENV` | Environment (development/production) | `development` |
 | `PORT` | Server port | `3000` |
-| `API_VERSION` | API version prefix | `v1` |
-| `MONGODB_URI` | MongoDB connection string | `mongodb://localhost:27017/production-app` |
-| `JWT_SECRET` | JWT signing secret | Required |
-| `JWT_EXPIRES_IN` | JWT expiration time | `7d` |
-| `JWT_REFRESH_SECRET` | JWT refresh token secret | Required |
-| `JWT_REFRESH_EXPIRES_IN` | Refresh token expiration | `30d` |
-| `BCRYPT_ROUNDS` | Password hashing rounds | `12` |
-| `RATE_LIMIT_WINDOW_MS` | Rate limit window (ms) | `900000` (15 min) |
-| `RATE_LIMIT_MAX_REQUESTS` | Max requests per window | `100` |
+| `PGHOST` | PostgreSQL host | `localhost` |
+| `PGPORT` | PostgreSQL port | `5432` |
+| `PGUSER` | PostgreSQL user | `app_user` |
+| `PGPASSWORD` | PostgreSQL password | `app_password` |
+| `PGDATABASE` | PostgreSQL database name | `app_db` |
+| `PG_POOL_MAX` | Connection pool size | `10` |
+| `RATE_LIMIT_MAX_REQUESTS` | Max requests per window | `200` |
 | `CORS_ORIGIN` | Allowed CORS origin | `http://localhost:3000` |
 | `LOG_LEVEL` | Logging level | `info` |
-| `LOG_DIR` | Log directory | `./logs` |
+
+## Docker Commands
+
+```bash
+# Start services
+docker-compose up
+
+# Start in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f app
+
+# Stop services
+docker-compose down
+
+# Stop and remove volumes (clean slate)
+docker-compose down -v
+
+# Rebuild after code changes
+docker-compose up --build
+```
 
 ## Scripts
 
@@ -189,128 +196,33 @@ curl -X GET http://localhost:3000/api/v1/auth/profile \
 - `npm start` - Start production server
 - `npm run dev` - Start development server with hot reload
 - `npm test` - Run tests
-- `npm run test:watch` - Run tests in watch mode
-- `npm run test:coverage` - Generate test coverage report
 - `npm run lint` - Run ESLint
 - `npm run lint:fix` - Fix ESLint errors
 - `npm run format` - Format code with Prettier
-- `npm run type-check` - Type check without emitting files
 
-## Security Features
+## Troubleshooting
 
-- **Helmet.js** - Sets various HTTP headers for security
-- **CORS** - Configurable Cross-Origin Resource Sharing
-- **Rate Limiting** - Prevents brute force attacks
-- **Input Validation** - Express-validator for request validation
-- **Password Hashing** - Bcrypt with configurable rounds
-- **JWT Authentication** - Secure token-based auth
-- **Request ID** - Track requests through the system
-- **Error Handling** - No sensitive data leakage in errors
-
-## Logging
-
-The application uses Winston for logging with:
-- Console output (development)
-- Daily rotating log files (production)
-- Separate error logs
-- Exception and rejection handlers
-- Structured JSON logging in production
-
-Logs are stored in the `logs/` directory:
-- `combined-YYYY-MM-DD.log` - All logs
-- `error-YYYY-MM-DD.log` - Error logs only
-- `exceptions-YYYY-MM-DD.log` - Uncaught exceptions
-- `rejections-YYYY-MM-DD.log` - Unhandled promise rejections
-
-## Testing
-
-Run tests with:
-```bash
-npm test
-```
-
-Run tests with coverage:
-```bash
-npm run test:coverage
-```
-
-## Production Deployment
-
-### Docker Production Build
-
-1. Build the production image:
-```bash
-docker build -t production-nodejs-app:latest .
-```
-
-2. Run the container:
-```bash
-docker run -d \
-  -p 3000:3000 \
-  -e MONGODB_URI=mongodb://mongo:27017/production-app \
-  -e JWT_SECRET=your-production-secret \
-  -e JWT_REFRESH_SECRET=your-production-refresh-secret \
-  --name production-app \
-  production-nodejs-app:latest
-```
-
-### Docker Compose Production
-
-```bash
-docker-compose up -d
-```
-
-### Kubernetes
-
-The application includes health check endpoints suitable for Kubernetes:
-- `/health` - General health check
-- `/ready` - Readiness probe (checks database)
-- `/live` - Liveness probe
-
-Example Kubernetes deployment:
+### Port already in use
+If port 3000 is already in use, change it in `docker-compose.yml`:
 ```yaml
-livenessProbe:
-  httpGet:
-    path: /live
-    port: 3000
-  initialDelaySeconds: 30
-  periodSeconds: 10
-
-readinessProbe:
-  httpGet:
-    path: /ready
-    port: 3000
-  initialDelaySeconds: 5
-  periodSeconds: 5
+ports:
+  - "3001:3000"  # Use port 3001 instead
 ```
 
-## Best Practices Implemented
+### Database connection errors
+Make sure PostgreSQL container is healthy:
+```bash
+docker-compose ps
+docker-compose logs postgres
+```
 
-1. **Separation of Concerns** - Controllers, services, and models are separated
-2. **Error Handling** - Centralized error handling with custom error classes
-3. **Type Safety** - Full TypeScript implementation
-4. **Security** - Multiple layers of security middleware
-5. **Logging** - Comprehensive logging strategy
-6. **Validation** - Input validation on all endpoints
-7. **Database** - Connection pooling and graceful disconnection
-8. **Graceful Shutdown** - Proper cleanup on process termination
-9. **Docker** - Multi-stage builds for optimized images
-10. **Health Checks** - Kubernetes-ready health endpoints
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+### Clean rebuild
+If you encounter issues, try a clean rebuild:
+```bash
+docker-compose down -v
+docker-compose up --build
+```
 
 ## License
 
 MIT License
-
-## Support
-
-For issues and questions, please open an issue on the repository.
-
-

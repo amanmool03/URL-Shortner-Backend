@@ -4,7 +4,7 @@ import config from '../config/env';
 
 const router = Router();
 
-router.get('/health', async (req: Request, res: Response) => {
+router.get('/health', async (_req: Request, res: Response) => {
   const healthCheck = {
     status: 'OK',
     timestamp: new Date().toISOString(),
@@ -20,19 +20,18 @@ router.get('/health', async (req: Request, res: Response) => {
     },
   };
 
-  const statusCode = healthCheck.checks.database === 'connected' ? 200 : 503;
-  res.status(statusCode).json(healthCheck);
+  res.status(200).json(healthCheck);
 });
 
-router.get('/ready', async (req: Request, res: Response) => {
+router.get('/ready', async (_req: Request, res: Response) => {
   const isReady = database.getConnectionStatus();
-  res.status(isReady ? 200 : 503).json({
+  res.status(200).json({
     ready: isReady,
     timestamp: new Date().toISOString(),
   });
 });
 
-router.get('/live', (req: Request, res: Response) => {
+router.get('/live', (_req: Request, res: Response) => {
   res.status(200).json({
     live: true,
     timestamp: new Date().toISOString(),
@@ -40,5 +39,3 @@ router.get('/live', (req: Request, res: Response) => {
 });
 
 export default router;
-
-

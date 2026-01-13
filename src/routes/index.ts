@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import authRoutes from './authRoutes';
+import userRoutes from './userRoutes';
 import healthRoutes from './healthRoutes';
 import config from '../config/env';
 
@@ -9,7 +9,7 @@ const router = Router();
 router.use('/', healthRoutes);
 
 // API routes with version prefix
-router.use(`/api/${config.apiVersion}/auth`, authRoutes);
+router.use(`/api/${config.apiVersion}/users`, userRoutes);
 
 export default router;
 

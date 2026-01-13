@@ -6,12 +6,14 @@ interface EnvConfig {
   nodeEnv: string;
   port: number;
   apiVersion: string;
-  mongodbUri: string;
-  jwtSecret: string;
-  jwtExpiresIn: string;
-  jwtRefreshSecret: string;
-  jwtRefreshExpiresIn: string;
-  bcryptRounds: number;
+  databaseUrl?: string;
+  dbHost: string;
+  dbPort: number;
+  dbUser: string;
+  dbPassword: string;
+  dbName: string;
+  dbPoolSize: number;
+  dbIdleTimeout: number;
   rateLimitWindowMs: number;
   rateLimitMaxRequests: number;
   corsOrigin: string;
@@ -32,14 +34,16 @@ const config: EnvConfig = {
   nodeEnv: getEnvVar('NODE_ENV', 'development'),
   port: parseInt(getEnvVar('PORT', '3000'), 10),
   apiVersion: getEnvVar('API_VERSION', 'v1'),
-  mongodbUri: getEnvVar('MONGODB_URI', 'mongodb://localhost:27017/production-app'),
-  jwtSecret: getEnvVar('JWT_SECRET', 'change-this-secret-key-in-production'),
-  jwtExpiresIn: getEnvVar('JWT_EXPIRES_IN', '7d'),
-  jwtRefreshSecret: getEnvVar('JWT_REFRESH_SECRET', 'change-this-refresh-secret-key-in-production'),
-  jwtRefreshExpiresIn: getEnvVar('JWT_REFRESH_EXPIRES_IN', '30d'),
-  bcryptRounds: parseInt(getEnvVar('BCRYPT_ROUNDS', '12'), 10),
+  databaseUrl: process.env.DATABASE_URL,
+  dbHost: getEnvVar('PGHOST', 'localhost'),
+  dbPort: parseInt(getEnvVar('PGPORT', '5432'), 10),
+  dbUser: getEnvVar('PGUSER', 'app_user'),
+  dbPassword: getEnvVar('PGPASSWORD', 'app_password'),
+  dbName: getEnvVar('PGDATABASE', 'app_db'),
+  dbPoolSize: parseInt(getEnvVar('PG_POOL_MAX', '10'), 10),
+  dbIdleTimeout: parseInt(getEnvVar('PG_IDLE_TIMEOUT_MS', '10000'), 10),
   rateLimitWindowMs: parseInt(getEnvVar('RATE_LIMIT_WINDOW_MS', '900000'), 10),
-  rateLimitMaxRequests: parseInt(getEnvVar('RATE_LIMIT_MAX_REQUESTS', '100'), 10),
+  rateLimitMaxRequests: parseInt(getEnvVar('RATE_LIMIT_MAX_REQUESTS', '200'), 10),
   corsOrigin: getEnvVar('CORS_ORIGIN', 'http://localhost:3000'),
   logLevel: getEnvVar('LOG_LEVEL', 'info'),
   logDir: getEnvVar('LOG_DIR', './logs'),
@@ -47,5 +51,3 @@ const config: EnvConfig = {
 };
 
 export default config;
-
-

@@ -13,12 +13,13 @@ services:
       - NODE_ENV=development
       - PORT=3000
       - API_VERSION=v1
-      - MONGODB_URI=mongodb://mongo:27017/production-app
-      - JWT_SECRET=dev-secret-key-change-in-production
-      - JWT_EXPIRES_IN=7d
-      - JWT_REFRESH_SECRET=dev-refresh-secret-key-change-in-production
-      - JWT_REFRESH_EXPIRES_IN=30d
-      - BCRYPT_ROUNDS=10
+      - PGHOST=postgres
+      - PGPORT=5432
+      - PGUSER=app_user
+      - PGPASSWORD=app_password
+      - PGDATABASE=app_db
+      - PG_POOL_MAX=10
+      - PG_IDLE_TIMEOUT_MS=10000
       - RATE_LIMIT_WINDOW_MS=900000
       - RATE_LIMIT_MAX_REQUESTS=1000
       - CORS_ORIGIN=http://localhost:3000
@@ -30,36 +31,36 @@ services:
       - /app/node_modules
       - ./logs:/app/logs
     depends_on:
-      mongo:
+      postgres:
         condition: service_healthy
     networks:
       - app-network
     command: npm run dev
 
-  mongo:
-    image: mongo:7.0
-    container_name: production-mongo-dev
+  postgres:
+    image: postgres:16-alpine
+    container_name: production-postgres-dev
     restart: unless-stopped
     ports:
-      - "${MONGO_PORT:-27017}:27017"
+      - "${PGPORT:-5432}:5432"
     environment:
-      - MONGO_INITDB_DATABASE=production-app
+      - POSTGRES_USER=app_user
+      - POSTGRES_PASSWORD=app_password
+      - POSTGRES_DB=app_db
     volumes:
-      - mongo-dev-data:/data/db
-      - mongo-dev-config:/data/configdb
+      - postgres-dev-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - app-network
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U app_user -d app_db"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 40s
+      retries: 10
+      start_period: 10s
 
 volumes:
-  mongo-dev-data:
-    driver: local
-  mongo-dev-config:
+  postgres-dev-data:
     driver: local
 
 networks:

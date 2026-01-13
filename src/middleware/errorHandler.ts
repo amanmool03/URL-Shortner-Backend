@@ -6,24 +6,30 @@ export interface AppError extends Error {
   isOperational?: boolean;
 }
 
-export class CustomError extends Error implements AppError {
-  statusCode: number;
-  isOperational: boolean;
-
-  constructor(message: string, statusCode: number = 500, isOperational: boolean = true) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = isOperational;
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
+export const createError = (
+  message: string,
+  statusCode: number = 500,
+  isOperational: boolean = true
+): AppError => {
+  const error = new Error(message) as AppError;
+  error.statusCode = statusCode;
+  error.isOperational = isOperational;
+  Error.captureStackTrace(error, createError);
+  return error;
+};
 
 export const errorHandler = (
   err: AppError,
   req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ): void => {
+  // If response already sent, delegate to default Express error handler
+  if (res.headersSent) {
+    logger.error('Error after response sent:', err);
+    return;
+  }
+
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Internal Server Error';
 
@@ -46,13 +52,17 @@ export const errorHandler = (
   }
 
   // Send error response
-  res.status(statusCode).json({
-    success: false,
-    error: {
-      message,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
-    },
-  });
+  try {
+    res.status(statusCode).json({
+      success: false,
+      error: {
+        message,
+        ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+      },
+    });
+  } catch (sendError) {
+    logger.error('Failed to send error response:', sendError);
+  }
 };
 
 export const asyncHandler = (fn: Function) => {
@@ -61,9 +71,10 @@ export const asyncHandler = (fn: Function) => {
   };
 };
 
-export const notFoundHandler = (req: Request, res: Response, next: NextFunction): void => {
-  const error = new CustomError(`Route ${req.originalUrl} not found`, 404);
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
+  const error = createError(`Route ${req.originalUrl} not found`, 404);
   next(error);
 };
 
-
+// For backward compatibility
+export const CustomError = createError;

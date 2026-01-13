@@ -1,3 +1,4 @@
+import './utils/processHandlers'; // Must be first
 import app from './app';
 import database from './config/database';
 import config from './config/env';
@@ -14,45 +15,16 @@ const startServer = async (): Promise<void> => {
       logger.info(`Health check available at http://localhost:${config.port}/health`);
     });
 
-    // Graceful shutdown
-    const gracefulShutdown = async (signal: string) => {
-      logger.info(`${signal} received. Starting graceful shutdown...`);
-
-      server.close(async () => {
-        logger.info('HTTP server closed');
-
-        try {
-          await database.disconnect();
-          logger.info('Database disconnected');
-          process.exit(0);
-        } catch (error) {
-          logger.error('Error during shutdown:', error);
-          process.exit(1);
-        }
-      });
-
-      // Force close after 10 seconds
-      setTimeout(() => {
-        logger.error('Forced shutdown after timeout');
+    // Handle server errors
+    server.on('error', (err: NodeJS.ErrnoException) => {
+      logger.error('Server error:', err);
+      // Only exit for fatal errors
+      if (err.code === 'EADDRINUSE' || err.code === 'EACCES') {
         process.exit(1);
-      }, 10000);
-    };
-
-    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-
-    // Handle unhandled promise rejections
-    process.on('unhandledRejection', (reason: Error) => {
-      logger.error('Unhandled Rejection:', reason);
-      gracefulShutdown('unhandledRejection');
+      }
     });
 
-    // Handle uncaught exceptions
-    process.on('uncaughtException', (error: Error) => {
-      logger.error('Uncaught Exception:', error);
-      gracefulShutdown('uncaughtException');
-    });
-
+    // Graceful shutdown is handled by processHandlers
   } catch (error) {
     logger.error('Failed to start server:', error);
     process.exit(1);
@@ -60,5 +32,3 @@ const startServer = async (): Promise<void> => {
 };
 
 startServer();
-
-
